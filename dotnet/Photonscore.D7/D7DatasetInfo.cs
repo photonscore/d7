@@ -17,22 +17,55 @@ using System.Runtime.InteropServices;
 
 namespace Photonscore.D7;
 
+/// <summary>A dataset's name, element type and shape.</summary>
+/// <remarks>
+/// A dataset is a sequence of items of one shape. At rank 1 an item is a
+/// single value; at rank 2 it is a row of values, and at rank 3 a matrix.
+/// </remarks>
 [DebuggerDisplay("{DebuggerDisplay,nq}")]
 public class D7DatasetInfo {
+  /// <summary>
+  /// The dataset's name: a path from the root, such as <c>/photons/x</c>.
+  /// </summary>
   public string Name = "";
+
+  /// <summary>
+  /// The number of items: the length of the first dimension.
+  /// </summary>
   public long Items => Dims[0];
+
+  /// <summary>The number of dimensions, 1 to 3.</summary>
   public int Rank => Dims.Length;
+
+  /// <summary>
+  /// The element type: <c>sbyte</c>, <c>short</c>, <c>int</c>,
+  /// <c>long</c>, <c>byte</c>, <c>ushort</c>, <c>uint</c>, <c>ulong</c>,
+  /// <c>float</c> or <c>double</c>.
+  /// </summary>
   public Type Type = typeof(void);
+
+  /// <summary>
+  /// The shape: the number of items, then an item's own dimensions at
+  /// rank 2 and 3.
+  /// </summary>
   public long[] Dims = [];
 
+  /// <summary>
+  /// The number of values in one item: 1 at rank 1, else the product of
+  /// the item's dimensions.
+  /// </summary>
   public long ItemSize => Rank switch {
     1 => 1,
     2 => Dims[1],
     _ => Dims[1] * Dims[2],
   };
 
+  /// <summary>The size of one item in bytes.</summary>
   public int ItemBytes => (int)(ItemSize * Marshal.SizeOf(Type));
 
+  /// <summary>
+  /// What a debugger shows: the name, the type and the shape.
+  /// </summary>
   private string DebuggerDisplay => Rank switch {
     1 => $"{Name}: {Type.Name}[{Dims[0]}]",
     2 => $"{Name}: {Type.Name}[{Dims[0]}, {Dims[1]}]",

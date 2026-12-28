@@ -211,20 +211,24 @@ public sealed class SevenWriteTest : IDisposable {
   }
 
   // The file on the caller's thread and on four, from the default threshold,
-  // from any page and from 2^19 values, against native's pinned hash; its
-  // length
+  // from any page, from 2^19 values and in windows of three pages and of
+  // one, against native's pinned hash; its length
   long SameAsNative(List<Step> steps, string sha256) {
     var path = Path.Combine(_dir, "managed.photons");
-    (string, ParallelOptions?, long?)[] ways = [
-      ("the caller's thread", null, null), ("four", Four, null),
-      ("four, always parallel", Four, 1),
-      ("four from 2^19 values", Four, 1 << 19),
+    (string, ParallelOptions?, long?, int?)[] ways = [
+      ("the caller's thread", null, null, null), ("four", Four, null, null),
+      ("four, always parallel", Four, 1, null),
+      ("four from 2^19 values", Four, 1 << 19, null),
+      ("four, in windows of three pages", Four, 1, 3),
+      ("four, a page a window", Four, 1, 1),
     ];
-    foreach (var (way, options, from) in ways) {
+    foreach (var (way, options, from, window) in ways) {
       File.Delete(path);
       Steps.Managed(path, steps, options, w => {
         if (from is long values)
           w.ParallelFrom = values;
+        if (window is int pages)
+          w.EncodeWindow = pages;
       });
       string sha = Steps.Sha(path);
       Assert.True(sha256 == sha, $"{way}: {sha}");

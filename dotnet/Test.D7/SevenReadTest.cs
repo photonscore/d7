@@ -228,6 +228,29 @@ public class SevenReadTest(WrittenFile written)
       () => m.Read(u16, "/t/u16", 0, 1));
   }
 
+  // Parallel.For wraps what its workers throw, and the read unwraps it
+  [Fact]
+  public void ADamagedPageIsInvalidDataOnOneThreadAndOnFour() {
+    var copy = Path.Combine(written.Dir, "damaged.photons");
+    File.Copy(written.Path, copy, overwrite: true);
+    try {
+      using (var file = File.OpenHandle(
+               copy, FileMode.Open, FileAccess.Write)) {
+        RandomAccess.Write(file, new byte[1 << 20], 4 << 20);
+      }
+      using var m = new D7FileReader(copy);
+      Assert.False(m.Recovered);
+      int items = written.Items(7);
+      var buffer = new ulong[items];
+      Assert.Throws<InvalidDataException>(
+        () => m.Read(buffer, "/t/u64", 0, items));
+      Assert.Throws<InvalidDataException>(
+        () => m.Read(buffer, "/t/u64", 0, items, Four));
+    } finally {
+      File.Delete(copy);
+    }
+  }
+
   // As native's map does; on Windows a reader not sharing for writing would
   // meet a sharing violation here, and so would each worker's own handle
   [Fact]

@@ -15,6 +15,15 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- net8.0's reference assemblies bound the shift count of AdvSimd's
+       64-bit overloads at 16, where the instructions take up to 63: the
+       analyzer's CA1857 is wrong there. net10.0's have the right bounds
+       and keep the check. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <NoWarn>$(NoWarn);CA1857</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

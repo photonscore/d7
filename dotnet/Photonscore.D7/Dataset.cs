@@ -14,18 +14,59 @@
 
 namespace Photonscore.D7;
 
-// One dataset of the header's table of contents, and its pages
+/// <summary>
+/// One dataset as the file has it: its entry in the header's table of
+/// contents, and where its pages lie.
+/// </summary>
+/// <remarks>
+/// A dataset's values, in the order appended, are cut into pages of a
+/// fixed number of bytes, whatever the item's shape: an item of rank 2
+/// or 3 may straddle two pages. Every page but the last is full.
+/// </remarks>
 internal sealed class Dataset {
+  /// <summary>The name, a path from the root such as
+  /// <c>/photons/x</c>.</summary>
   public readonly string Name;
+
+  /// <summary>
+  /// The id pages carry: the dataset's place in the table of contents.
+  /// </summary>
   public readonly uint Id;
+
+  /// <summary>The element type.</summary>
   public readonly SevenType Type;
+
+  /// <summary>
+  /// The shape as the header stores it: a zero for the items, which the
+  /// header does not count, then an item's dimensions.
+  /// </summary>
   public readonly long[] Dims;
+
+  /// <summary>The bytes of one value.</summary>
   public readonly int ElemBytes;
+
+  /// <summary>The values in one item.</summary>
   public readonly long ItemElems;
+
+  /// <summary>The values a full page holds.</summary>
   public int PerPage;
+
+  /// <summary>
+  /// The file offset of each page's entry, in the order written.
+  /// </summary>
   public long[] Pages = [];
+
+  /// <summary>The values in all the pages together.</summary>
   public long Elems;
 
+  /// <summary>Makes a dataset of a table of contents' entry.</summary>
+  /// <param name="name">The name.</param>
+  /// <param name="id">The place in the table of contents.</param>
+  /// <param name="type">The element type.</param>
+  /// <param name="dims">The shape, its first element unused.</param>
+  /// <exception cref="InvalidDataException">
+  /// An item has more values than an <c>int</c> counts.
+  /// </exception>
   public Dataset(string name, uint id, SevenType type, long[] dims) {
     Name = name;
     Id = id;
@@ -37,6 +78,7 @@ internal sealed class Dataset {
       SevenType.Int32 or SevenType.UInt32 or SevenType.Single => 4,
       _ => 8,
     };
+    // An item's values are the product of its own dimensions, 1 at rank 1
     ItemElems = 1;
     for (int i = 1; i < dims.Length; i++) {
       ItemElems *= dims[i];
@@ -46,8 +88,13 @@ internal sealed class Dataset {
     }
   }
 
+  /// <summary>
+  /// The whole items the values make. A file cut mid-item counts only
+  /// the complete ones.
+  /// </summary>
   public long Items => ItemElems == 0 ? 0 : Elems / ItemElems;
 
+  /// <summary>The .NET type of one value.</summary>
   public Type ClrType => Type switch {
     SevenType.Int8 => typeof(sbyte),
     SevenType.Int16 => typeof(short),
@@ -61,6 +108,11 @@ internal sealed class Dataset {
     _ => typeof(double),
   };
 
+  /// <summary>
+  /// What <see cref="D7File.Datasets"/> shows of the dataset: the same
+  /// shape with the items counted.
+  /// </summary>
+  /// <returns>A new description.</returns>
   public D7DatasetInfo Info() =>
     new() { Name = Name, Type = ClrType, Dims = [Items, .. Dims[1..]] };
 }
