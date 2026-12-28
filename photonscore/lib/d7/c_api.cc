@@ -57,6 +57,16 @@ void File::UpdateCStringList() {
   c_string_list_.back().value = nullptr;
 }
 
+// A failed open leaves a handle with no vault, kept for its error message.
+// Every call on it returns the open's error again; none touches the vault.
+int NoVault(File* f) {
+  if (f->error_code_ == 0) {
+    f->error_code_ = Status::kFailedPrecondition;
+    f->error_message_ = "The file is not open";
+  }
+  return f->error_code_;
+}
+
 }  // namespace
 
 PSCR_D7_API
@@ -90,6 +100,9 @@ int pscr_d7_open(const char* path, const PscrD7OpenOptions* co, PscrD7** file) {
 PSCR_D7_API
 int pscr_d7_close(PscrD7* file) {
   auto f = (File*)file;
+  if (!f->vault_) {
+    return NoVault(f);
+  }
   auto s = f->vault_->Close();
   f->error_code_ = s.code();
   f->error_message_ = s.message();
@@ -100,6 +113,9 @@ PSCR_D7_API
 int pscr_d7_read(PscrD7* file, const char* dataset_name, int64_t offset,
                  int items, void* data) {
   auto f = (File*)file;
+  if (!f->vault_) {
+    return NoVault(f);
+  }
   auto s = f->vault_->Read(dataset_name, offset, items, data);
   f->error_code_ = s.code();
   f->error_message_ = s.message();
@@ -110,6 +126,9 @@ PSCR_D7_API
 int pscr_d7_append(PscrD7* file, const char* dataset_name, int items,
                    const void* data) {
   auto f = (File*)file;
+  if (!f->vault_) {
+    return NoVault(f);
+  }
   auto s = f->vault_->Append(dataset_name, items, data);
   f->error_code_ = s.code();
   f->error_message_ = s.message();
@@ -119,6 +138,9 @@ int pscr_d7_append(PscrD7* file, const char* dataset_name, int items,
 PSCR_D7_API
 int pscr_d7_create_dataset(PscrD7* file, const PscrD7DatasetInfo* info) {
   auto f = (File*)file;
+  if (!f->vault_) {
+    return NoVault(f);
+  }
 
   DatasetInfo di;
   di.name = info->name;
@@ -137,6 +159,9 @@ int pscr_d7_create_dataset(PscrD7* file, const PscrD7DatasetInfo* info) {
 PSCR_D7_API
 int pscr_d7_dataset_names(PscrD7* file, PscrD7StringList** dataset_names) {
   auto f = (File*)file;
+  if (!f->vault_) {
+    return NoVault(f);
+  }
   auto dsi = f->vault_->datasets_info();
 
   f->string_list_.resize(0);
@@ -156,6 +181,9 @@ int pscr_d7_dataset_info(PscrD7* file, const char* dataset_name,
                          PscrD7DatasetInfo** info) {
   *info = nullptr;
   auto f = (File*)file;
+  if (!f->vault_) {
+    return NoVault(f);
+  }
   auto di = f->vault_->dataset_info(dataset_name);
   if (!di.valid()) {
     f->error_code_ = Status::kInvalidArgument;
@@ -178,6 +206,9 @@ int pscr_d7_dataset_info(PscrD7* file, const char* dataset_name,
 PSCR_D7_API
 int pscr_d7_attribute_names(PscrD7* file, PscrD7StringList** attribute_names) {
   auto f = (File*)file;
+  if (!f->vault_) {
+    return NoVault(f);
+  }
   f->string_list_ = f->vault_->attribute_names();
   std::sort(f->string_list_.begin(), f->string_list_.end());
   f->UpdateCStringList();
@@ -191,6 +222,9 @@ PSCR_D7_API
 int pscr_d7_attribute(PscrD7* file, const char* attribute_name,
                       int* attribute_size, const char** attribute) {
   auto f = (File*)file;
+  if (!f->vault_) {
+    return NoVault(f);
+  }
   auto s = f->vault_->attribute(attribute_name, &f->attr_value);
   if (s.ok()) {
     *attribute_size = f->attr_value.size();
@@ -205,6 +239,9 @@ PSCR_D7_API
 int pscr_d7_set_attribute(PscrD7* file, const char* attribute_name,
                           int attribute_size, const char* attribute) {
   auto f = (File*)file;
+  if (!f->vault_) {
+    return NoVault(f);
+  }
   std::string attr_value(attribute, attribute_size);
   auto s = f->vault_->set_attribute(attribute_name, attr_value);
   f->error_code_ = s.code();
@@ -214,6 +251,9 @@ int pscr_d7_set_attribute(PscrD7* file, const char* attribute_name,
 
 PSCR_D7_API
 void pscr_d7_free(PscrD7* file) {
+  if (!file) {
+    return;
+  }
   pscr_d7_close(file);
   auto f = (File*)file;
   delete f;

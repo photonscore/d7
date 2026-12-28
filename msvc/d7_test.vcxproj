@@ -23,6 +23,8 @@
 
   <ItemGroup>
     <ClCompile Include="..\photonscore\lib\d7\test\*_test.cc" />
+    <!-- c_api_test calls the C API, compiled in here beside the library -->
+    <ClCompile Include="..\photonscore\lib\d7\c_api.cc" />
     <ClCompile Include="..\third_party\googletest\src\*.cc">
       <ObjectFileName>$(IntDir)googletest\</ObjectFileName>
       <WarningLevel>TurnOffAllWarnings</WarningLevel>

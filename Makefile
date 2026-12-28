@@ -92,7 +92,8 @@ test: $(TEST_BIN)
 	@rm -rf $(BUILD)/test-run && mkdir -p $(BUILD)/test-run
 	cd $(BUILD)/test-run && ../d7_test
 
-$(TEST_BIN): $(TEST_OBJS) $(STATIC)
+# c_api_test calls the C API, linked in as an object beside the library
+$(TEST_BIN): $(TEST_OBJS) $(CAPI_OBJ) $(STATIC)
 	$(CXX) -o $@ $^ $(LIBS)
 
 $(BUILD)/obj/examples/%_c_api.o: examples/%_c_api.cc

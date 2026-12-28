@@ -408,9 +408,11 @@ def _open(path, read_only, create_if_missing, fail_if_exists, recover,
   handle = ctypes.c_void_p()
   status = _lib.lib.pscr_d7_open(str(path).encode(), options, handle)
   if status != 0:
-    # Not freed: the C API's free closes a vault a failed open never made.
+    # The handle of a failed open holds its message, and is freed like any
     message = _lib.lib.pscr_d7_last_error(handle)
-    raise D7Error(message.decode("utf-8", "replace"))
+    text = message.decode("utf-8", "replace")
+    _lib.lib.pscr_d7_free(handle)
+    raise D7Error(text)
   return File(str(path), handle.value, writable=not read_only)
 
 
